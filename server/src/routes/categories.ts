@@ -17,21 +17,56 @@ const categorySelect = {
     select: { id: true, name: true, slug: true, imageUrl: true, sortOrder: true },
     orderBy: { sortOrder: 'asc' as const },
   },
-  _count: { select: { products: true } },
+  products: {
+    where: {
+      status: 'PUBLISHED',
+      images: { some: {} },
+    },
+    take: 1,
+    orderBy: [{ isFeatured: 'desc' as const }, { createdAt: 'desc' as const }],
+    select: {
+      images: {
+        take: 1,
+        orderBy: { sortOrder: 'asc' as const },
+        select: { url: true },
+      },
+    },
+  },
+  _count: {
+    select: {
+      products: {
+        where: { status: 'PUBLISHED' },
+      },
+    },
+  },
 };
 
+function enrichCategoryImage(cat: any) {
+  const realProductImg = cat.products?.[0]?.images?.[0]?.url || null;
+  const currentImg = typeof cat.imageUrl === 'string' ? cat.imageUrl.trim() : '';
+  const isStockPlaceholder = !currentImg || currentImg.includes('images.unsplash.com');
+
+  const { products: _unused, ...rest } = cat;
+  return {
+    ...rest,
+    imageUrl: isStockPlaceholder && realProductImg ? realProductImg : currentImg || realProductImg || null,
+    previewImageUrl: realProductImg,
+  };
+}
+
 // GET /api/categories
-router.get('/', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    // Vercel Edge Cache: Cache category tree for 10 mins at edge, background revalidate for 20 mins
-    res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=600, stale-while-revalidate=1200');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
 
     const categories = await prisma.category.findMany({
       where: { parentId: null },
       select: categorySelect,
       orderBy: { sortOrder: 'asc' },
     });
-    res.json({ categories });
+    res.json({ categories: categories.map(enrichCategoryImage) });
   } catch (err) {
     next(err);
   }
@@ -55,8 +90,9 @@ const CATEGORY_ALIASES: Record<string, string> = {
 // GET /api/categories/:slug
 router.get('/:slug', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Vercel Edge Cache: Cache category details for 10 mins at edge, background revalidate for 20 mins
-    res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=600, stale-while-revalidate=1200');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
 
     const slugParam = getRouteParam(req.params.slug, 'slug');
     const raw = slugParam.toLowerCase().trim();
@@ -73,7 +109,7 @@ router.get('/:slug', async (req: Request, res: Response, next: NextFunction) => 
       select: categorySelect,
     });
     if (!category) throw new AppError(404, 'Category not found');
-    res.json({ category });
+    res.json({ category: enrichCategoryImage(category) });
   } catch (err) {
     next(err);
   }

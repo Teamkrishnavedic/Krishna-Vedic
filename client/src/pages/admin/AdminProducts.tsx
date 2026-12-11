@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
+import ProductImage from '@/components/ProductImage';
+import { resolveImageUrl } from '@/lib/productImages';
+import { invalidateCatalogueQueries } from '@/lib/cacheInvalidation';
 
 export default function AdminProducts() {
   const [search, setSearch] = useState('');
@@ -32,7 +35,7 @@ export default function AdminProducts() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/products/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+      invalidateCatalogueQueries(queryClient);
       toast({ title: 'Product Deleted', variant: 'success' });
     },
     onError: (err: any) => {
@@ -45,10 +48,7 @@ export default function AdminProducts() {
       api.patch(`/admin/products/${productId}/category`, { categoryId }),
     onSuccess: (res) => {
       const catName = res.data?.product?.category?.name || 'new category';
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
-      queryClient.invalidateQueries({ queryKey: ['shop-all-products'] });
-      queryClient.invalidateQueries({ queryKey: ['category-products'] });
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      invalidateCatalogueQueries(queryClient);
       toast({
         title: 'Category Updated',
         description: `Product categorized under "${catName}"`,
@@ -73,42 +73,6 @@ export default function AdminProducts() {
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
       deleteMutation.mutate(id);
     }
-  };
-
-  const getProductImage = (p: any): string => {
-    const first = p.images?.[0];
-    if (typeof first === 'string' && first.startsWith('http')) return first;
-    if (typeof first === 'object' && first?.url) return first.url;
-
-    const name = (p.name || '').toLowerCase();
-    if (name.includes('mustard') || name.includes('sarson')) {
-      return 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('sesame') || name.includes('til')) {
-      return 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('coconut') || name.includes('nariyal')) {
-      return 'https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('ghee') || name.includes('bilona')) {
-      return 'https://images.unsplash.com/photo-1631451095765-2c91616fc9e6?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('groundnut') || name.includes('peanut')) {
-      return 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('turmeric') || name.includes('haldi')) {
-      return 'https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('chilli') || name.includes('mirch')) {
-      return 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('coriander') || name.includes('dhaniya')) {
-      return 'https://images.unsplash.com/photo-1532336414038-cf19250c5757?auto=format&fit=crop&w=300&q=80';
-    }
-    if (name.includes('pepper') || name.includes('clove') || name.includes('cinnamon') || name.includes('spices')) {
-      return 'https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=300&q=80';
-    }
-    return 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=300&q=80';
   };
 
   const products = productsData?.products || [];
@@ -193,7 +157,7 @@ export default function AdminProducts() {
                 </tr>
               ) : (
                 products.map((p: any) => {
-                  const imgUrl = getProductImage(p);
+                  const imgUrl = resolveImageUrl(p.images);
                   const hasMultipleImages = Array.isArray(p.images) && p.images.length > 1;
 
                   return (
@@ -202,14 +166,11 @@ export default function AdminProducts() {
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-3.5">
                           <div className="relative w-14 h-14 bg-[#f4f4ec] rounded-2xl border border-[#e5e2da] overflow-hidden flex-shrink-0 shadow-xs group">
-                            <img
+                            <ProductImage
                               src={imgUrl}
                               alt={p.name}
+                              compact
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src =
-                                  'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=300&q=80';
-                              }}
                             />
                             {hasMultipleImages && (
                               <span className="absolute bottom-0 right-0 bg-[#2d2a26]/80 text-[#fafbf5] text-[9px] font-bold px-1 rounded-tl-md">

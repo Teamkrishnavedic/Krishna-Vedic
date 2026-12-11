@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { slugify } from '@/lib/utils';
 import { useToast } from '@/context/ToastContext';
+import { invalidateCatalogueQueries } from '@/lib/cacheInvalidation';
 
 export default function AdminCategories() {
   const queryClient = useQueryClient();
@@ -44,7 +45,7 @@ export default function AdminCategories() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-categories-full'] });
+      invalidateCatalogueQueries(queryClient);
       toast({ title: isEditing ? 'Category Updated' : 'Category Created', variant: 'success' });
       resetForm();
     },
@@ -59,8 +60,7 @@ export default function AdminCategories() {
       return api.delete(`/admin/categories/${id}${query}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-categories-full'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+      invalidateCatalogueQueries(queryClient);
       toast({ title: 'Category Deleted', description: 'Category and product assignments updated', variant: 'success' });
       setDeleteModal({ isOpen: false, category: null, targetCategoryId: '' });
     },

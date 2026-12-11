@@ -45,8 +45,10 @@ const productSelect = {
 // GET /api/products
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Vercel Edge Cache: Cache for 60s at edge, stale-while-revalidate for 300s
-    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
+    // Always serve fresh catalogue data so Admin deletions/edits appear immediately
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
 
     const {
       category,
@@ -157,8 +159,9 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // Calculates true bestsellers based on cumulative units sold across valid customer orders
 router.get('/bestsellers', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Vercel Edge Cache: Cache for 5 mins at CDN edge, background revalidate for 10 mins
-    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
 
     const limit = Math.min(parseInt((req.query.limit as string) || '4', 10), 20);
 
@@ -236,8 +239,9 @@ router.get('/bestsellers', async (req: Request, res: Response, next: NextFunctio
 // GET /api/products/:slug
 router.get('/:slug', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Vercel Edge Cache: Cache product detail page for 5 mins at CDN edge, background revalidate for 10 mins
-    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
 
     const product = await prisma.product.findUnique({
       where: { slug: getRouteParam(req.params.slug, 'slug') },

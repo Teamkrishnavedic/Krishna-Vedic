@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { formatPrice, slugify } from '@/lib/utils';
 import { useToast } from '@/context/ToastContext';
+import ProductImage from '@/components/ProductImage';
+import { invalidateCatalogueQueries } from '@/lib/cacheInvalidation';
 
 interface ProductImageItem {
   id?: string;
@@ -150,8 +152,7 @@ export default function AdminProductEdit() {
           sortOrder: images.length,
         });
         toast({ title: 'Image Added', description: 'Visual asset linked to product', variant: 'success' });
-        queryClient.invalidateQueries({ queryKey: ['admin-product-detail', id] });
-        queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+        invalidateCatalogueQueries(queryClient);
         setImages((prev) => [...prev, res.data.image]);
       } else {
         // For new product draft
@@ -232,7 +233,7 @@ export default function AdminProductEdit() {
         description: 'Image asset transferred to Cloudinary media library',
         variant: 'success',
       });
-      queryClient.invalidateQueries({ queryKey: ['admin-product-detail', id] });
+      invalidateCatalogueQueries(queryClient);
     } catch (err: any) {
       toast({
         title: 'Cloudinary Push Error',
@@ -250,8 +251,7 @@ export default function AdminProductEdit() {
       if (isEditing && img.id) {
         await api.delete(`/admin/products/${id}/images/${img.id}`);
         toast({ title: 'Image Removed', variant: 'success' });
-        queryClient.invalidateQueries({ queryKey: ['admin-product-detail', id] });
-        queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+        invalidateCatalogueQueries(queryClient);
       }
       setImages((prev) => prev.filter((_, idx) => idx !== index));
     } catch (err: any) {
@@ -344,13 +344,7 @@ export default function AdminProductEdit() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-product-detail'] });
-      queryClient.invalidateQueries({ queryKey: ['shop-all-products'] });
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
-      queryClient.invalidateQueries({ queryKey: ['category-products'] });
-      queryClient.invalidateQueries({ queryKey: ['home-categories'] });
-      queryClient.invalidateQueries({ queryKey: ['home-bestsellers'] });
+      invalidateCatalogueQueries(queryClient);
       toast({
         title: isEditing ? 'Product Updated' : 'Product Created',
         description: 'Product specifications and visual assets saved successfully',
@@ -501,14 +495,11 @@ export default function AdminProductEdit() {
                     key={idx}
                     className="relative group bg-[#f4f4ec] rounded-2xl border border-[#e5e2da] overflow-hidden aspect-square shadow-xs"
                   >
-                    <img
+                    <ProductImage
                       src={img.url}
                       alt={img.altText || formData.name}
+                      compact
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=300&q=80';
-                      }}
                     />
                     {idx === 0 && (
                       <span className="absolute top-2 left-2 bg-[#6e3418] text-[#fafbf5] text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">

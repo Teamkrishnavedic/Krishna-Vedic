@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { formatPrice, formatDate } from '@/lib/utils';
 import { useToast } from '@/context/ToastContext';
+import { invalidateCatalogueQueries } from '@/lib/cacheInvalidation';
 
 export default function AdminPriceHistory() {
   const queryClient = useQueryClient();
@@ -34,7 +35,7 @@ export default function AdminPriceHistory() {
     mutationFn: (payload: any) =>
       api.patch(`/admin/variants/${selectedVariantId}/price`, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products-prices'] });
+      invalidateCatalogueQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: ['admin-variant-price-history', selectedVariantId] });
       toast({ title: 'Price Updated', description: 'New pricing saved and logged to audit trail', variant: 'success' });
       setReason('');

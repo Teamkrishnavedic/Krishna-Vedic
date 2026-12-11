@@ -6,31 +6,8 @@ import { formatPrice, discountPercent } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 import ProductCard from '@/components/ProductCard';
-
-function getPairImage(item: any): string {
-  if (!item) return 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80';
-  const rawImages = item.images || [];
-  const found = rawImages.map((img: any) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)[0];
-  if (found) return found;
-
-  const name = (item.name || '').toLowerCase();
-  if (name.includes('mustard') || name.includes('sarson')) {
-    return 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80';
-  } else if (name.includes('sesame') || name.includes('til')) {
-    return 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80';
-  } else if (name.includes('coconut') || name.includes('nariyal')) {
-    return 'https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=800&q=80';
-  } else if (name.includes('ghee') || name.includes('bilona')) {
-    return 'https://images.unsplash.com/photo-1631451095765-2c91616fc9e6?auto=format&fit=crop&w=800&q=80';
-  } else if (name.includes('turmeric') || name.includes('haldi')) {
-    return 'https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=800&q=80';
-  } else if (name.includes('groundnut') || name.includes('peanut')) {
-    return 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=800&q=80';
-  } else if (name.includes('pepper') || name.includes('mirch') || name.includes('masala')) {
-    return 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=800&q=80';
-  }
-  return 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80';
-}
+import ProductImage from '@/components/ProductImage';
+import { resolveImageList, resolveImageUrl } from '@/lib/productImages';
 
 export default function ProductPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -66,7 +43,7 @@ export default function ProductPage() {
       return res.data;
     },
     enabled: !!slug,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 15 * 1000,
   });
 
   const product = productData?.product;
@@ -181,27 +158,7 @@ export default function ProductPage() {
     );
   }
 
-  const rawImages = product.images || [];
-  const images: string[] = rawImages
-    .map((img: any) => (typeof img === 'string' ? img : img?.url))
-    .filter(Boolean);
-
-  if (images.length === 0) {
-    const name = product.name?.toLowerCase() || '';
-    if (name.includes('mustard') || name.includes('sarson')) {
-      images.push('https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80');
-    } else if (name.includes('sesame') || name.includes('til')) {
-      images.push('https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80');
-    } else if (name.includes('coconut') || name.includes('nariyal')) {
-      images.push('https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=800&q=80');
-    } else if (name.includes('ghee') || name.includes('bilona')) {
-      images.push('https://images.unsplash.com/photo-1631451095765-2c91616fc9e6?auto=format&fit=crop&w=800&q=80');
-    } else if (name.includes('turmeric') || name.includes('haldi')) {
-      images.push('https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=800&q=80');
-    } else {
-      images.push('https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80');
-    }
-  }
+  const images = resolveImageList(product.images);
 
   const discount = currentVariant?.compareAtPrice
     ? discountPercent(currentVariant.compareAtPrice, currentVariant.price)
@@ -236,14 +193,11 @@ export default function ProductPage() {
         {/* Images - 7 cols */}
         <div className="lg:col-span-7 space-y-4">
           <div className="relative aspect-square sm:aspect-[4/3] bg-surface-container-high border border-outline-variant/30 rounded-3xl overflow-hidden shadow-md">
-            <img
-              src={images[selectedImageIndex]}
+            <ProductImage
+              src={images[selectedImageIndex] || null}
               alt={product.name}
+              loading="eager"
               className="w-full h-full object-cover transition-opacity duration-300"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=1000&q=80';
-              }}
             />
             {discount > 0 && (
               <span className="absolute top-4 left-4 bg-primary text-on-primary font-label-sm text-xs uppercase tracking-widest px-3.5 py-1.5 rounded-full font-semibold shadow-xs">
@@ -478,9 +432,10 @@ export default function ProductPage() {
                 }`}
               >
                 <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-surface-container flex-shrink-0 border border-outline-variant/30">
-                  <img
-                    src={images[0]}
+                  <ProductImage
+                    src={images[0] || null}
                     alt={product.name}
+                    compact
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -517,9 +472,10 @@ export default function ProductPage() {
                   to={`/products/${frequentlyBoughtTogether.slug}`}
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-surface-container flex-shrink-0 block group border border-outline-variant/30"
                 >
-                  <img
-                    src={getPairImage(frequentlyBoughtTogether)}
+                  <ProductImage
+                    src={resolveImageUrl(frequentlyBoughtTogether.images)}
                     alt={frequentlyBoughtTogether.name}
+                    compact
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </Link>

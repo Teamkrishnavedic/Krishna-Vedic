@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { useToast } from '@/context/ToastContext';
+import { invalidateCatalogueQueries } from '@/lib/cacheInvalidation';
 
 export default function AdminInventory() {
   const queryClient = useQueryClient();
@@ -32,9 +33,8 @@ export default function AdminInventory() {
   const adjustMutation = useMutation({
     mutationFn: (payload: any) => api.post('/admin/inventory/adjust', payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products-inventory'] });
+      invalidateCatalogueQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: ['admin-inventory-movements'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       toast({ title: 'Stock Adjusted Successfully', variant: 'success' });
       setAdjustmentQty(10);
       setReason('');

@@ -168,13 +168,18 @@ export default function ShopPage() {
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   // 1. Fetch all published products from API
-  const { data: productsData, isLoading: isProductsLoading } = useQuery({
+  const {
+    data: productsData,
+    isLoading: isProductsLoading,
+    isError: isProductsError,
+    refetch: refetchProducts,
+  } = useQuery({
     queryKey: ['shop-all-products'],
     queryFn: async () => {
       const res = await api.get('/products?limit=100');
       return res.data;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 15 * 1000,
   });
 
   // 2. Fetch live categories directly from database (admin added / updated)
@@ -184,7 +189,7 @@ export default function ShopPage() {
       const res = await api.get('/categories');
       return res.data.categories || [];
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 15 * 1000,
   });
 
   const allProducts: any[] = productsData?.products || [];
@@ -556,6 +561,25 @@ export default function ShopPage() {
           <div className="py-24 text-center text-[#7d7567] font-serif">
             <span className="spinner mb-2 inline-block" />
             <p>Gathering fresh artisanal harvest lots...</p>
+          </div>
+        ) : isProductsError ? (
+          <div className="py-20 text-center space-y-4 max-w-md mx-auto">
+            <div className="w-14 h-14 mx-auto rounded-full bg-amber-50 flex items-center justify-center text-[#6e3418] border border-amber-200">
+              <span className="material-symbols-outlined text-2xl">cloud_off</span>
+            </div>
+            <h3 className="font-serif text-lg font-bold text-[#2d2a26]">
+              Unable to reach harvest catalogue
+            </h3>
+            <p className="text-xs text-[#7d7567] leading-relaxed">
+              The store database is temporarily unreachable or waking up. Please try again in a moment.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetchProducts()}
+              className="px-6 py-2.5 rounded-full bg-[#6e3418] text-[#fafbf5] text-xs font-semibold uppercase tracking-wider hover:bg-[#522510] transition-colors cursor-pointer shadow-xs"
+            >
+              Retry Loading Products
+            </button>
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="py-20 text-center space-y-4 max-w-md mx-auto">

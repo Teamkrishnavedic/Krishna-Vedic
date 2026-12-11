@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
 import { useToast } from '@/context/ToastContext';
+import ProductImage from '@/components/ProductImage';
+import { resolveImageUrl } from '@/lib/productImages';
 
 export default function CartPage() {
   const { cart, updateQuantity, removeItem, isLoading } = useCart();
@@ -69,9 +71,10 @@ export default function CartPage() {
             <div key={item.id} className="py-6 flex gap-4 sm:gap-6 items-center">
               {/* Product Thumbnail */}
               <div className="w-20 h-20 sm:w-24 sm:h-24 bg-surface-container-high overflow-hidden border border-outline-variant/30 flex-shrink-0">
-                <img
-                  src={item.variant?.product?.images?.[0] || 'https://images.unsplash.com/photo-1471193945509-9ad0617afabf?auto=format&fit=crop&w=300&q=80'}
-                  alt={item.variant?.product?.name || 'Product'}
+                <ProductImage
+                  src={resolveImageUrl(item.imageUrl || item.variant?.product?.images)}
+                  alt={item.productName || item.variant?.product?.name || 'Product'}
+                  compact
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -79,12 +82,12 @@ export default function CartPage() {
               {/* Details */}
               <div className="flex-1 min-w-0">
                 <Link
-                  to={`/products/${item.variant?.product?.slug}`}
+                  to={`/products/${item.productSlug || item.variant?.product?.slug}`}
                   className="font-serif font-bold text-on-surface hover:text-primary line-clamp-1 text-base sm:text-lg transition-colors"
                 >
-                  {item.variant?.product?.name || 'Vedic Product'}
+                  {item.productName || item.variant?.product?.name || 'Vedic Product'}
                 </Link>
-                <p className="text-xs text-on-surface-variant mt-0.5">Size: {item.variant?.name || item.variant?.title || 'Standard'}</p>
+                <p className="text-xs text-on-surface-variant mt-0.5">Size: {item.variantName || item.variant?.name || item.variant?.title || 'Standard'}</p>
                 <p className="text-sm font-bold text-primary mt-1 font-serif">
                   {formatPrice(item.price)}
                 </p>

@@ -7,7 +7,7 @@ import './index.css';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
+      staleTime: 15 * 1000, // Keep queries fresh so admin changes sync fast
       retry: 1,
     },
   },

@@ -30,17 +30,27 @@ export function errorHandler(
     return;
   }
 
-  // Database connection exhaustion or pool timeout
+  // Database unavailable, unreachable, or connection pool saturated
   if (
     err.name === 'PrismaClientInitializationError' ||
     err.message?.includes('Too many database connections') ||
     err.message?.includes('remaining connection slots are reserved')
   ) {
-    console.error('⚠️ Database connection capacity reached:', err.message);
-    res.setHeader('Retry-After', '2');
+    const isReachabilityError =
+      err.message?.includes("Can't reach database server") ||
+      err.message?.includes('ENOTFOUND') ||
+      err.message?.includes('ECONNREFUSED');
+
+    console.error(
+      isReachabilityError ? '⚠️ Database unreachable:' : '⚠️ Database connection capacity reached:',
+      err.message,
+    );
+    res.setHeader('Retry-After', isReachabilityError ? '10' : '2');
     res.status(503).json({
-      error: 'Database is momentarily busy. Please try again shortly.',
-      code: 'DB_BUSY',
+      error: isReachabilityError
+        ? 'Database service is temporarily offline or waking up. Please try again shortly.'
+        : 'Database is momentarily busy. Please try again shortly.',
+      code: isReachabilityError ? 'DB_UNAVAILABLE' : 'DB_BUSY',
     });
     return;
   }

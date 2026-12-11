@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 import ProductCard from '@/components/ProductCard';
+import ProductImage from '@/components/ProductImage';
+import { resolveCategoryImage } from '@/lib/productImages';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 
@@ -99,25 +101,7 @@ function AnimatedCounter({ to, suffix = '' }: { to: number; suffix?: string }) {
   );
 }
 
-/* ─── Category image fallbacks & craft tags ───────────────────────────── */
-const getCategoryFallbackImage = (slug: string) => {
-  if (slug.includes('oil') || slug.includes('ghani'))
-    return 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=1200&q=85';
-  if (slug.includes('ground') || slug.includes('powder') || slug.includes('turmeric'))
-    return 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=1200&q=85';
-  if (slug.includes('masala') || slug.includes('blend') || slug.includes('spice'))
-    return 'https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=1200&q=85';
-  if (slug.includes('ghee'))
-    return 'https://images.unsplash.com/photo-1631632259158-58c7e73fef64?auto=format&fit=crop&w=1200&q=85';
-  if (slug.includes('honey'))
-    return 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=1200&q=85';
-  if (slug.includes('flour') || slug.includes('atta'))
-    return 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=85';
-  if (slug.includes('cake') || slug.includes('khal'))
-    return 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=1200&q=85';
-  return 'https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=1200&q=85';
-};
-
+/* ─── Category craft tags ─────────────────────────────────────────────── */
 const getCategoryCraftTag = (slug: string) => {
   if (slug.includes('oil') || slug.includes('ghani')) return 'Mara Chekku · <38°C';
   if (slug.includes('masala') || slug.includes('blend')) return 'Stone-Pounded Blend';
@@ -137,13 +121,18 @@ export default function HomePage() {
   const { addItem } = useCart();
   const { toast } = useToast();
 
-  const { data: bestsellersData, isLoading: isBestsellersLoading } = useQuery({
+  const {
+    data: bestsellersData,
+    isLoading: isBestsellersLoading,
+    isError: isBestsellersError,
+    refetch: refetchBestsellers,
+  } = useQuery({
     queryKey: ['home-bestsellers'],
     queryFn: async () => {
       const res = await api.get('/products/bestsellers?limit=4');
       return res.data;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 15 * 1000,
   });
 
   const { data: categoriesData, isLoading: isCategoriesLoading } = useQuery({
@@ -152,7 +141,7 @@ export default function HomePage() {
       const res = await api.get('/categories');
       return res.data;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 15 * 1000,
   });
 
   const handleAddToCart = async (variantId: string, quantity: number) => {
@@ -618,8 +607,8 @@ export default function HomePage() {
                     to={`/shop?category=${cat.slug}`}
                     className="group relative block aspect-[3/4] rounded-3xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300"
                   >
-                    <img
-                      src={cat.imageUrl || getCategoryFallbackImage(cat.slug)}
+                    <ProductImage
+                      src={resolveCategoryImage(cat)}
                       alt={cat.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     />
@@ -678,6 +667,19 @@ export default function HomePage() {
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="aspect-[3/4] rounded-3xl bg-[#f4f4ec] animate-pulse" />
               ))}
+            </div>
+          ) : isBestsellersError ? (
+            <div className="py-12 text-center space-y-3">
+              <p className="text-[#7d7567] font-serif text-sm">
+                Unable to load live pantry items right now. The database may be waking up.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetchBestsellers()}
+                className="px-5 py-2 rounded-full bg-[#6e3418] text-[#fafbf5] text-xs font-semibold uppercase tracking-wider hover:bg-[#522510] transition-colors cursor-pointer"
+              >
+                Retry Loading Products
+              </button>
             </div>
           ) : bestsellers.length === 0 ? (
             <p className="py-16 text-center text-[#7d7567] font-serif">No products found.</p>
